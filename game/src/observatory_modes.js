@@ -1,4 +1,4 @@
-// Observatory modes: three named ways to hunt the same 220 differences.
+// Observatory modes: three named ways to hunt the same 570 differences.
 // SURVEY is the classic clock, BLITZ halves the clock for double score,
 // ZEN removes the clock and the misclick penalty entirely. Keys 1/2/3
 // switch mode mid-run (the current set is re-dealt under the new rules);

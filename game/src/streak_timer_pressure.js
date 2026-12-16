@@ -5,7 +5,7 @@
 // clock is felt in the frame, not just read off it.
 
 export function setTimeBudget(diffCount, budgetScale = 1) {
-  return Math.round((40 + diffCount * 10) * budgetScale); // survey set 1: 120s … set 15: 250s
+  return Math.round((40 + diffCount * 10) * budgetScale); // survey set 1: 120s … set 30: 280s
 }
 
 export class StreakTimer {

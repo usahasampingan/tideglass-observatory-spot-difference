@@ -1,5 +1,5 @@
-// Tideglass Observatory — spot-the-difference across 15 seeded sets,
-// 220 pixel-verified differences (8 to 21 per set), then endless.
+// Tideglass Observatory — spot-the-difference across 30 seeded sets,
+// 570 pixel-verified differences (8 to 24 per set), then endless.
 // Three modes (1 SURVEY / 2 BLITZ / 3 ZEN), twin 2x loupe, category
 // ledger, two-stage zone hints, streak timer, eight sky motifs.
 
@@ -209,12 +209,6 @@ function drawPanels(now) {
     ctx.restore();
     ctx.strokeStyle = '#eaf6ff'; ctx.lineWidth = 3;
     ctx.strokeRect(origin.x, origin.y, SCENE_W, SCENE_H);
-    ctx.fillStyle = 'rgba(8,24,43,0.88)';
-    ctx.beginPath(); ctx.roundRect(origin.x + 8, origin.y + 6, i === 0 ? 112 : 178, 25, 8); ctx.fill();
-    ctx.fillStyle = i === 0 ? '#9fd8f2' : '#ffd60a';
-    ctx.font = '900 15px system-ui, sans-serif';
-    ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-    ctx.fillText(i === 0 ? 'ORIGINAL' : `ALTERED — SPOT ${s.set.diffs.length}`, origin.x + 17, origin.y + 19);
   });
 
   drawZoneHint(ctx, PANEL_ORIGINS, s.hint, now);
@@ -253,6 +247,19 @@ function drawPanels(now) {
     }
   }
 
+  // Panel labels last among the markers, pill sized to the text, so a
+  // found ring near the corner can never swallow the SPOT count.
+  PANEL_ORIGINS.forEach((origin, i) => {
+    const label = i === 0 ? 'ORIGINAL' : `ALTERED — SPOT ${s.set.diffs.length}`;
+    ctx.font = '900 15px system-ui, sans-serif';
+    const pillW = Math.ceil(ctx.measureText(label).width) + 20;
+    ctx.fillStyle = 'rgba(8,24,43,0.92)';
+    ctx.beginPath(); ctx.roundRect(origin.x + 8, origin.y + 6, pillW, 25, 8); ctx.fill();
+    ctx.fillStyle = i === 0 ? '#9fd8f2' : '#ffd60a';
+    ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    ctx.fillText(label, origin.x + 18, origin.y + 19);
+  });
+
   if (s.loupe && s.phase === 'playing') {
     drawTwinLoupe(ctx, s.panels, PANEL_ORIGINS, s.pointer);
   }
@@ -283,7 +290,7 @@ function drawOverlay() {
   ctx.fillStyle = 'rgba(6,20,38,0.55)';
   ctx.fillRect(0, 96, VIEW_W, SCENE_H);
   ctx.fillStyle = 'rgba(8,24,43,0.96)';
-  ctx.beginPath(); ctx.roundRect(320, 268, 640, 196, 18); ctx.fill();
+  ctx.beginPath(); ctx.roundRect(280, 268, 720, 196, 18); ctx.fill();
   ctx.strokeStyle = '#ffd60a'; ctx.lineWidth = 3; ctx.stroke();
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   let title; let line1; let line2;
@@ -306,11 +313,20 @@ function drawOverlay() {
   ctx.fillStyle = '#ffd60a';
   ctx.font = `900 ${title.length > 18 ? 36 : 42}px system-ui, sans-serif`;
   ctx.fillText(title, 640, 322);
+  // Shrink either line until it fits inside the overlay box.
+  const fitFont = (weight, text) => {
+    let size = 19;
+    ctx.font = `${weight} ${size}px system-ui, sans-serif`;
+    while (size > 13 && ctx.measureText(text).width > 672) {
+      size -= 1;
+      ctx.font = `${weight} ${size}px system-ui, sans-serif`;
+    }
+  };
   ctx.fillStyle = '#eaf6ff';
-  ctx.font = '700 19px system-ui, sans-serif';
+  fitFont(700, line1);
   ctx.fillText(line1, 640, 376);
   ctx.fillStyle = '#9fd8f2';
-  ctx.font = '800 19px system-ui, sans-serif';
+  fitFont(800, line2);
   ctx.fillText(line2, 640, 416);
 }
 
@@ -419,8 +435,8 @@ function stageShot(name, runSeed) {
     || session.set.diffs.find((d) => !session.foundIds.has(d.id) && d.center.y < 380)
     || session.set.diffs.find((d) => !session.foundIds.has(d.id));
   if (name === 'cover') {
-    // BLITZ cover: set 12 of 15, 17 diffs, 6 ringed, LEFT 11, loupe up.
-    startSet(runSeed, 12, { score: 3680, totalFound: 144, modeId: 'blitz' });
+    // BLITZ cover: set 24 of 30, 24 diffs, 6 ringed, LEFT 18, loupe up.
+    startSet(runSeed, 24, { score: 8940, totalFound: 402, modeId: 'blitz' });
     pickSpread(session.set.diffs, 6).forEach((d) => applyFind(d, { silent: true }));
     session.timer.remaining = session.timer.budget * 0.58;
     session.timer.streak = 4;
@@ -429,17 +445,17 @@ function stageShot(name, runSeed) {
     session.loupe = true;
     toast('BLITZ: half clock, double score — twin 2x loupe up', 60000);
   } else if (name === 'peak') {
-    // ZEN peak: final set 15, 21 diffs, no clock, 7 ringed, LEFT 14.
-    startSet(runSeed, 15, { score: 5940, totalFound: 199, modeId: 'zen' });
+    // ZEN peak: final set 30, 24 diffs, no clock, 7 ringed, LEFT 17.
+    startSet(runSeed, 30, { score: 11760, totalFound: 546, modeId: 'zen' });
     pickSpread(session.set.diffs, 7).forEach((d) => applyFind(d, { silent: true }));
     session.timer.streak = 6;
     session.pointer = { ...pickLoupeTarget().center };
     session.pointerPanel = 0;
     session.loupe = true;
-    toast('Set 15 in ZEN: 21 differences, no clock, no penalty', 60000);
+    toast('Set 30 in ZEN: 24 differences, no clock, no penalty', 60000);
   } else if (name === 'hint') {
-    // SURVEY under pressure: set 9, clock nearly out, stage-2 hint ring.
-    startSet(runSeed, 9, { score: 2610, totalFound: 97, modeId: 'survey' });
+    // SURVEY under pressure: set 27, clock nearly out, stage-2 hint ring.
+    startSet(runSeed, 27, { score: 10380, totalFound: 474, modeId: 'survey' });
     pickSpread(session.set.diffs, 5).forEach((d) => applyFind(d, { silent: true }));
     session.timer.remaining = 14;
     session.timer.streak = 0;
@@ -449,12 +465,12 @@ function stageShot(name, runSeed) {
     session.pointer = { x: 300, y: 300 };
     toast(hintText(session.hint), 60000);
   } else if (name === 'clear') {
-    // Victory: all 220 found, LEFT 0, final set fully ringed.
-    startSet(runSeed, 15, { score: 6810, totalFound: 199, modeId: 'survey' });
+    // Victory: all 570 found, LEFT 0, final set fully ringed.
+    startSet(runSeed, 30, { score: 13240, totalFound: 546, modeId: 'survey' });
     session.set.diffs.forEach((d) => applyFind(d, { silent: true }));
     session.timer.remaining = 63;
     session.timer.bestStreak = 11;
-    session.score = 9240;
+    session.score = 16890;
   } else {
     startSet(runSeed, 1);
   }

@@ -10,8 +10,9 @@ as two near-identical panels with 56 named props under eight sky moods,
 each with its own backdrop motif (aurora ribbons, storm rain, ember ash,
 violet rings, coral bloom, dawn rays, noon sparkle, deep starfield).
 
-- **15 seeded sets, 220 differences** (8, 10, 11, 12, 13, 14, 14, 15,
-  15, 16, 16, 17, 18, 20, 21 per set), then endless sets past set 15.
+- **30 seeded sets, 570 differences** (8, 10, 11, 12, 13, 14, 14, 15,
+  15, 16, 16, 17, 18, 20, 21, 21, 22, 22, 23, 23, 23, then nine sets
+  of 24), then endless sets past set 30 at the 24-difference peak.
 - **3 modes** (keys 1/2/3, switchable mid-run, shown as HUD chips):
   SURVEY classic clock (find +4s, misclick -5s, 3 hints), BLITZ half
   clock for double score (find +2s, misclick -8s, 1 hint), ZEN no clock

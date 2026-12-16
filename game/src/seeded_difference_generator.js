@@ -1,19 +1,24 @@
-// Seeded difference generator: 15 named sets carrying 220 differences in
-// total (8, 10, 11, 12, 13, 14, 14, 15, 15, 16, 16, 17, 18, 20, 21),
-// then endless sets past set 15. Pure and deterministic — no DOM — so
-// Node can sweep 100+ seeds across every set.
+// Seeded difference generator: 30 named sets carrying 570 differences in
+// total (8, 10, 11, 12, 13, 14, 14, 15, 15, 16, 16, 17, 18, 20, 21, 21,
+// 22, 22, 23, 23, 23, then nine sets of 24), then endless sets past
+// set 30. Pure and deterministic — no DOM — so Node can sweep 100+
+// seeds across every set.
 
 import { buildSceneProps, MOODS, MUTATION_CLASSES, PROP_PALETTE, CONTRAST_JUMP } from './observatory_scene_catalog.js';
 
-export const SET_DIFF_COUNTS = [8, 10, 11, 12, 13, 14, 14, 15, 15, 16, 16, 17, 18, 20, 21];
-export const TOTAL_SETS = SET_DIFF_COUNTS.length; // 15
-export const TOTAL_DIFFS = SET_DIFF_COUNTS.reduce((a, b) => a + b, 0); // 220
+export const SET_DIFF_COUNTS = [
+  8, 10, 11, 12, 13, 14, 14, 15, 15, 16,
+  16, 17, 18, 20, 21, 21, 22, 22, 23, 23,
+  23, 24, 24, 24, 24, 24, 24, 24, 24, 24,
+];
+export const TOTAL_SETS = SET_DIFF_COUNTS.length; // 30
+export const TOTAL_DIFFS = SET_DIFF_COUNTS.reduce((a, b) => a + b, 0); // 570
 export const MIN_HIT_RADIUS = 30;      // every hitbox is at least 30px radius
 export const MIN_CENTER_SPACING = 66;  // spacing gate between differences
 
 export function diffCountForSet(setNumber) {
   if (setNumber <= SET_DIFF_COUNTS.length) return SET_DIFF_COUNTS[setNumber - 1];
-  return Math.min(24, 21 + Math.floor((setNumber - TOTAL_SETS) / 2)); // endless climb
+  return 24; // endless holds the 24-difference peak past set 30
 }
 
 /** mulberry32: tiny deterministic PRNG, identical in Node and Chrome. */
