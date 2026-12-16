@@ -1,9 +1,11 @@
-// Tideglass Observatory — spot-the-difference across 10 seeded sets,
-// 130 pixel-verified differences (6 to 19 per set), then endless.
-// Twin 2x loupe, category ledger, two-stage zone hints, streak timer.
+// Tideglass Observatory — spot-the-difference across 15 seeded sets,
+// 220 pixel-verified differences (8 to 21 per set), then endless.
+// Three modes (1 SURVEY / 2 BLITZ / 3 ZEN), twin 2x loupe, category
+// ledger, two-stage zone hints, streak timer, eight sky motifs.
 
 import { SCENE_W, SCENE_H, CLASS_LABELS } from './observatory_scene_catalog.js';
-import { generateSet, diffCountForSet, TOTAL_DIFFS, mulberry32 } from './seeded_difference_generator.js';
+import { generateSet, diffCountForSet, TOTAL_DIFFS, TOTAL_SETS, mulberry32 } from './seeded_difference_generator.js';
+import { MODES, modeById, modeByKey, modeRuleText, drawModeChips } from './observatory_modes.js';
 import { buildVerifiedSet, verifySetPixels } from './pixel_verified_hitboxes.js';
 import { paintPanel } from './observatory_renderer.js';
 import { drawCategoryLedger } from './category_ledger.js';
@@ -34,13 +36,14 @@ function panelCanvas(set, mutated) {
 
 function startSet(runSeed, setNumber, carry = {}) {
   const { set } = buildVerifiedSet(runSeed, setNumber);
+  const mode = modeById(carry.modeId || session?.mode?.id || params.get('mode'));
   session = {
-    runSeed, setNumber, set,
+    runSeed, setNumber, set, mode,
     panels: [panelCanvas(set, false), panelCanvas(set, true)],
     foundIds: new Set(),
     foundOrder: [],
-    timer: new StreakTimer(set.diffs.length),
-    hintsLeft: 3,
+    timer: new StreakTimer(set.diffs.length, mode),
+    hintsLeft: mode.hints,
     hint: null,
     loupe: false,
     pointer: { x: SCENE_W / 2, y: SCENE_H / 2 },
@@ -55,7 +58,7 @@ function startSet(runSeed, setNumber, carry = {}) {
     toastUntil: 0,
     lastFindAt: 0,
   };
-  announce(`Set ${setNumber}: find ${set.diffs.length} differences.`);
+  announce(`Set ${setNumber} in ${mode.name} mode: find ${set.diffs.length} differences.`);
   return session;
 }
 
@@ -76,10 +79,11 @@ function applyFind(diff, { silent = false } = {}) {
   if (session.hint && session.hint.diff.id === diff.id) session.hint = null;
   if (!silent) {
     audio.find(session.timer.streak);
-    toast(`Found ${CLASS_LABELS[diff.cls]} in the ${diff.zone}  +${gained}${session.timer.streak > 1 ? `  streak x${session.timer.streak}` : ''}  (+4s)`);
+    const bonus = session.mode.endlessClock ? '' : `  (+${session.mode.findBonus}s)`;
+    toast(`Found ${CLASS_LABELS[diff.cls]} in the ${diff.zone}  +${gained}${session.timer.streak > 1 ? `  streak x${session.timer.streak}` : ''}${bonus}`);
   }
   if (leftCount() === 0) {
-    session.phase = session.setNumber === 10 ? 'victory' : 'clear';
+    session.phase = session.setNumber === TOTAL_SETS ? 'victory' : 'clear';
     if (!silent) audio.clear();
     announce(session.phase === 'victory'
       ? `Observatory mastered: all ${TOTAL_DIFFS} differences found.`
@@ -101,7 +105,9 @@ function markAt(point) {
   session.timer.onMisclick();
   session.misclicks.push({ x: point.x, y: point.y, at: performance.now() });
   audio.misclick();
-  toast('Not a difference  (-5s, streak broken)');
+  toast(session.mode.endlessClock
+    ? 'Not a difference  (ZEN: no penalty, streak broken)'
+    : `Not a difference  (-${session.mode.misclickCost}s, streak broken)`);
   if (session.timer.expired) loseSet();
 }
 
@@ -132,8 +138,21 @@ function nextSet() {
   startSet(session.runSeed, session.setNumber + 1, session);
 }
 function retrySet() {
-  const carry = { score: session.score, totalFound: session.totalFound - session.foundIds.size };
+  const carry = { score: session.score, totalFound: session.totalFound - session.foundIds.size, modeId: session.mode.id };
   startSet(session.runSeed, session.setNumber, carry);
+}
+/** Switch SURVEY/BLITZ/ZEN: re-deal the current set under the new rules,
+ *  keeping the run score and the found-so-far total honest. */
+function switchMode(mode) {
+  if (!session || session.mode.id === mode.id) return session;
+  const carry = {
+    score: session.score,
+    totalFound: session.totalFound - session.foundIds.size,
+    modeId: mode.id,
+  };
+  startSet(session.runSeed, session.setNumber, carry);
+  toast(`${mode.name} mode — ${mode.tagline}. Set re-dealt.`, 3200);
+  return session;
 }
 
 // ---------- drawing ------------------------------------------------------
@@ -146,12 +165,13 @@ function drawHud(now) {
 
   ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
   ctx.fillStyle = '#ffffff';
-  ctx.font = '900 30px system-ui, sans-serif';
-  ctx.fillText('TIDEGLASS OBSERVATORY', 24, 30);
+  ctx.font = '900 29px system-ui, sans-serif';
+  ctx.fillText('TIDEGLASS OBSERVATORY', 24, 24);
   ctx.fillStyle = '#9fd8f2';
-  ctx.font = '700 16px system-ui, sans-serif';
-  const setLabel = s.setNumber <= 10 ? `SET ${s.setNumber} / 10` : `ENDLESS SET ${s.setNumber}`;
-  ctx.fillText(`${setLabel}  •  ${s.set.mood.name}  •  ${s.set.diffs.length} DIFFS  •  ${TOTAL_DIFFS} TOTAL`, 24, 62);
+  ctx.font = '800 16px system-ui, sans-serif';
+  const setLabel = s.setNumber <= TOTAL_SETS ? `SET ${s.setNumber} / ${TOTAL_SETS}` : `ENDLESS SET ${s.setNumber}`;
+  ctx.fillText(`${setLabel}  •  ${s.set.mood.name}  •  ${s.set.diffs.length} DIFFS  •  ${TOTAL_DIFFS} TOTAL`, 24, 50);
+  drawModeChips(ctx, 24, 64, s.mode);
 
   // LEFT counter: the biggest number on screen.
   const left = leftCount();
@@ -169,7 +189,7 @@ function drawHud(now) {
   ctx.fillStyle = urgent && Math.floor(now / 300) % 2 === 0 ? '#ff5d47' : '#ffffff';
   ctx.font = '900 34px system-ui, sans-serif';
   const secs = Math.ceil(s.timer.remaining);
-  ctx.fillText(`${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`, 1256, 30);
+  ctx.fillText(s.mode.endlessClock ? '∞ ZEN' : `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`, 1256, 30);
   ctx.fillStyle = 'rgba(255,255,255,0.18)';
   ctx.beginPath(); ctx.roundRect(996, 54, 260, 14, 7); ctx.fill();
   ctx.fillStyle = urgent ? '#ff5d47' : '#2ec4b6';
@@ -263,7 +283,7 @@ function drawOverlay() {
   ctx.fillStyle = 'rgba(6,20,38,0.55)';
   ctx.fillRect(0, 96, VIEW_W, SCENE_H);
   ctx.fillStyle = 'rgba(8,24,43,0.96)';
-  ctx.beginPath(); ctx.roundRect(390, 268, 500, 196, 18); ctx.fill();
+  ctx.beginPath(); ctx.roundRect(320, 268, 640, 196, 18); ctx.fill();
   ctx.strokeStyle = '#ffd60a'; ctx.lineWidth = 3; ctx.stroke();
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   let title; let line1; let line2;
@@ -271,19 +291,20 @@ function drawOverlay() {
     title = 'PAUSED'; line1 = 'The tide waits for no one — except now.'; line2 = 'Press P to resume';
   } else if (s.phase === 'clear') {
     title = `SET ${s.setNumber} CLEAR!`;
-    line1 = `${s.set.diffs.length}/${s.set.diffs.length} found  •  ${Math.ceil(s.timer.remaining)}s to spare  •  best streak x${s.timer.bestStreak}`;
-    line2 = s.setNumber < 10 ? `Press N for set ${s.setNumber + 1} (${diffCountForSet(s.setNumber + 1)} differences)` : 'Press N to continue';
+    const spare = s.mode.endlessClock ? 'ZEN, untimed' : `${Math.ceil(s.timer.remaining)}s to spare`;
+    line1 = `${s.set.diffs.length}/${s.set.diffs.length} found in ${s.mode.name}  •  ${spare}  •  best streak x${s.timer.bestStreak}`;
+    line2 = s.setNumber < TOTAL_SETS ? `Press N for set ${s.setNumber + 1} (${diffCountForSet(s.setNumber + 1)} differences)` : 'Press N to continue';
   } else if (s.phase === 'victory') {
     title = 'OBSERVATORY MASTERED!';
-    line1 = `All ${TOTAL_DIFFS} differences across 10 sets  •  score ${s.score}`;
-    line2 = 'Press N for endless sets  •  R replays this seed';
+    line1 = `All ${TOTAL_DIFFS} differences across ${TOTAL_SETS} sets in ${s.mode.name}  •  score ${s.score}`;
+    line2 = 'Press N for endless sets  •  1/2/3 switch mode  •  R replays this seed';
   } else {
     title = 'TIME UP';
     line1 = `${leftCount()} of ${s.set.diffs.length} differences stayed hidden`;
     line2 = 'Press Enter to retry this set';
   }
   ctx.fillStyle = '#ffd60a';
-  ctx.font = '900 42px system-ui, sans-serif';
+  ctx.font = `900 ${title.length > 18 ? 36 : 42}px system-ui, sans-serif`;
   ctx.fillText(title, 640, 322);
   ctx.fillStyle = '#eaf6ff';
   ctx.font = '700 19px system-ui, sans-serif';
@@ -304,11 +325,11 @@ function drawFooter(now) {
   } else {
     ctx.fillStyle = '#cfe9f7';
     ctx.font = '700 17px system-ui, sans-serif';
-    ctx.fillText('Click either panel to mark  •  L twin 2x loupe  •  H zone hint  •  Arrows + Enter keyboard hunt  •  P pause  •  R replay seed', 24, 706);
+    ctx.fillText('Click either panel  •  1 SURVEY  2 BLITZ  3 ZEN  •  L twin 2x loupe  •  H zone hint  •  Arrows + Enter  •  P pause', 24, 706);
   }
   ctx.fillStyle = '#7fb6d4';
   ctx.font = '700 15px system-ui, sans-serif';
-  ctx.fillText('Find +4s  •  misclick -5s  •  every hitbox >=30px radius, pixel-verified before the set is dealt', 24, 736);
+  ctx.fillText(`${modeRuleText(s.mode)}  •  every hitbox >=30px radius, pixel-verified before the set is dealt`, 24, 736);
   ctx.textAlign = 'right';
   ctx.fillText(`TOTAL FOUND ${s.totalFound} / ${TOTAL_DIFFS}`, 1256, 736);
   ctx.textAlign = 'left';
@@ -374,12 +395,13 @@ window.addEventListener('keydown', (event) => {
     if (session.phase === 'clear' || session.phase === 'victory') nextSet();
     else if (session.phase === 'lose') retrySet();
     else markAt(session.pointer);
-  } else if (key === 'l') { session.loupe = !session.loupe; toast(session.loupe ? 'Twin 2x loupe on' : 'Loupe off', 1400); }
+  } else if (modeByKey(key)) { switchMode(modeByKey(key)); }
+  else if (key === 'l') { session.loupe = !session.loupe; toast(session.loupe ? 'Twin 2x loupe on' : 'Loupe off', 1400); }
   else if (key === 'h') useHint();
   else if (key === 'n') { if (session.phase === 'clear' || session.phase === 'victory') nextSet(); }
   else if (key === 'p') { if (session.phase === 'playing') session.paused = !session.paused; }
   else if (key === 'm') { audio.muted = !audio.muted; toast(audio.muted ? 'Sound off' : 'Sound on', 1400); }
-  else if (key === 'r') startSet(session.runSeed, 1);
+  else if (key === 'r') startSet(session.runSeed, 1, { modeId: session.mode.id });
 });
 
 // ---------- staged screenshots (real game state, frozen clock) -----------
@@ -389,30 +411,35 @@ function stageShot(name, runSeed) {
     const sorted = [...diffs].sort((a, b) => a.center.x - b.center.x);
     return Array.from({ length: n }, (_, i) => sorted[Math.floor((i * sorted.length) / n)]);
   };
+  // Loupe target: an unfound diff mid-panel (lens fully inside the panel,
+  // never the huge telescope tube filling the whole lens).
+  const pickLoupeTarget = () => session.set.diffs.find((d) => !session.foundIds.has(d.id)
+    && d.kind !== 'bigTelescope'
+    && d.center.x > 170 && d.center.x < 460 && d.center.y > 170 && d.center.y < 380)
+    || session.set.diffs.find((d) => !session.foundIds.has(d.id) && d.center.y < 380)
+    || session.set.diffs.find((d) => !session.foundIds.has(d.id));
   if (name === 'cover') {
-    startSet(runSeed, 7, { score: 1840, totalFound: 52 });
+    // BLITZ cover: set 12 of 15, 17 diffs, 6 ringed, LEFT 11, loupe up.
+    startSet(runSeed, 12, { score: 3680, totalFound: 144, modeId: 'blitz' });
     pickSpread(session.set.diffs, 6).forEach((d) => applyFind(d, { silent: true }));
-    session.timer.remaining = session.timer.budget * 0.62;
+    session.timer.remaining = session.timer.budget * 0.58;
     session.timer.streak = 4;
-    const open = session.set.diffs.find((d) => !session.foundIds.has(d.id)
-      && d.center.x > 170 && d.center.x < 470 && d.center.y > 150 && d.center.y < 400)
-      || session.set.diffs.find((d) => !session.foundIds.has(d.id));
-    session.pointer = { ...open.center };
+    session.pointer = { ...pickLoupeTarget().center };
     session.pointerPanel = 1;
     session.loupe = true;
-    toast('Twin 2x loupe — same spot, both panels', 60000);
+    toast('BLITZ: half clock, double score — twin 2x loupe up', 60000);
   } else if (name === 'peak') {
-    startSet(runSeed, 10, { score: 3920, totalFound: 111 });
+    // ZEN peak: final set 15, 21 diffs, no clock, 7 ringed, LEFT 14.
+    startSet(runSeed, 15, { score: 5940, totalFound: 199, modeId: 'zen' });
     pickSpread(session.set.diffs, 7).forEach((d) => applyFind(d, { silent: true }));
-    session.timer.remaining = session.timer.budget * 0.44;
     session.timer.streak = 6;
-    const open = session.set.diffs.find((d) => !session.foundIds.has(d.id) && d.center.y > 300);
-    session.pointer = { ...open.center };
+    session.pointer = { ...pickLoupeTarget().center };
     session.pointerPanel = 0;
     session.loupe = true;
-    toast('Set 10: 19 differences — the peak hunt', 60000);
+    toast('Set 15 in ZEN: 21 differences, no clock, no penalty', 60000);
   } else if (name === 'hint') {
-    startSet(runSeed, 8, { score: 2610, totalFound: 71 });
+    // SURVEY under pressure: set 9, clock nearly out, stage-2 hint ring.
+    startSet(runSeed, 9, { score: 2610, totalFound: 97, modeId: 'survey' });
     pickSpread(session.set.diffs, 5).forEach((d) => applyFind(d, { silent: true }));
     session.timer.remaining = 14;
     session.timer.streak = 0;
@@ -422,11 +449,12 @@ function stageShot(name, runSeed) {
     session.pointer = { x: 300, y: 300 };
     toast(hintText(session.hint), 60000);
   } else if (name === 'clear') {
-    startSet(runSeed, 5, { score: 1320, totalFound: 30 });
+    // Victory: all 220 found, LEFT 0, final set fully ringed.
+    startSet(runSeed, 15, { score: 6810, totalFound: 199, modeId: 'survey' });
     session.set.diffs.forEach((d) => applyFind(d, { silent: true }));
-    session.timer.remaining = 47;
-    session.timer.bestStreak = 8;
-    session.score = 2210;
+    session.timer.remaining = 63;
+    session.timer.bestStreak = 11;
+    session.score = 9240;
   } else {
     startSet(runSeed, 1);
   }
@@ -444,7 +472,9 @@ requestAnimationFrame(frame);
 // Test / verification handle (also handy for seed replay debugging).
 window.__tideglass = {
   get session() { return session; },
-  newSession: (seed, setNumber) => startSet(seed, setNumber),
+  newSession: (seed, setNumber, modeId) => startSet(seed, setNumber, { modeId }),
+  switchMode: (modeId) => switchMode(modeById(modeId)),
+  MODES,
   stageShot,
   generateSet,
   buildVerifiedSet,

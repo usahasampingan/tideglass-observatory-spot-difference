@@ -1,17 +1,19 @@
-// Seeded difference generator: 10 named sets carrying 130 differences in
-// total (6, 8, 10, 12, 13, 14, 15, 16, 17, 19), then endless sets past
-// set 10. Pure and deterministic — no DOM — so Node can sweep 100+ seeds.
+// Seeded difference generator: 15 named sets carrying 220 differences in
+// total (8, 10, 11, 12, 13, 14, 14, 15, 15, 16, 16, 17, 18, 20, 21),
+// then endless sets past set 15. Pure and deterministic — no DOM — so
+// Node can sweep 100+ seeds across every set.
 
 import { buildSceneProps, MOODS, MUTATION_CLASSES, PROP_PALETTE, CONTRAST_JUMP } from './observatory_scene_catalog.js';
 
-export const SET_DIFF_COUNTS = [6, 8, 10, 12, 13, 14, 15, 16, 17, 19];
-export const TOTAL_DIFFS = SET_DIFF_COUNTS.reduce((a, b) => a + b, 0); // 130
+export const SET_DIFF_COUNTS = [8, 10, 11, 12, 13, 14, 14, 15, 15, 16, 16, 17, 18, 20, 21];
+export const TOTAL_SETS = SET_DIFF_COUNTS.length; // 15
+export const TOTAL_DIFFS = SET_DIFF_COUNTS.reduce((a, b) => a + b, 0); // 220
 export const MIN_HIT_RADIUS = 30;      // every hitbox is at least 30px radius
 export const MIN_CENTER_SPACING = 66;  // spacing gate between differences
 
 export function diffCountForSet(setNumber) {
   if (setNumber <= SET_DIFF_COUNTS.length) return SET_DIFF_COUNTS[setNumber - 1];
-  return Math.min(22, 19 + Math.floor((setNumber - 10) / 2)); // endless climb
+  return Math.min(24, 21 + Math.floor((setNumber - TOTAL_SETS) / 2)); // endless climb
 }
 
 /** mulberry32: tiny deterministic PRNG, identical in Node and Chrome. */
@@ -32,6 +34,7 @@ export function seedForSet(runSeed, setNumber, attempt = 0) {
 
 const LABEL_SWAPS = {
   '7': '3', A3: 'B9', TIDE: 'MOON', MAP: 'SKY', N: 'S', SOS: 'WOW',
+  NE: 'SW', '9': '6', FIX: 'FOX', GOLD: 'SAND',
 };
 
 function mutationParams(rng, prop, cls) {

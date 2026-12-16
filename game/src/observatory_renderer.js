@@ -183,7 +183,7 @@ const PROP_PAINTERS = {
     ctx.lineWidth = 2; ctx.stroke();
     ctx.fillStyle = '#fdf6e3'; ctx.fillRect(-p.r * 0.72, -11, p.r * 1.44, 22);
     ctx.strokeRect(-p.r * 0.72, -11, p.r * 1.44, 22);
-    if (p.label) labelText(ctx, p.label, 0, 1, 16);
+    if (p.label) labelText(ctx, p.label, 0, 1, p.label.length > 3 ? 12.5 : 16);
   },
   jars(ctx, p, c) {
     for (const [ox, s] of [[-p.r * 0.55, 0.85], [0, 1.1], [p.r * 0.55, 0.75]]) {
@@ -305,12 +305,272 @@ const PROP_PAINTERS = {
     ctx.beginPath(); ctx.arc(0, p.r * 0.25, p.r * 0.32, 0.15, Math.PI - 0.15);
     ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke();
   },
+  balloon(ctx, p, c) {
+    ctx.beginPath(); ctx.ellipse(0, -p.r * 0.45, p.r * 0.85, p.r * 1.0, 0, 0, Math.PI * 2); outlined(ctx, c);
+    ctx.beginPath(); ctx.ellipse(0, -p.r * 0.45, p.r * 0.38, p.r * 1.0, 0, 0, Math.PI * 2);
+    ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.stroke();
+    ctx.strokeStyle = INK; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(-p.r * 0.4, p.r * 0.45); ctx.lineTo(-p.r * 0.3, p.r * 0.85);
+    ctx.moveTo(p.r * 0.4, p.r * 0.45); ctx.lineTo(p.r * 0.3, p.r * 0.85); ctx.stroke();
+    ctx.fillStyle = '#8a5a33'; ctx.fillRect(-p.r * 0.38, p.r * 0.85, p.r * 0.76, p.r * 0.5);
+    ctx.strokeRect(-p.r * 0.38, p.r * 0.85, p.r * 0.76, p.r * 0.5);
+  },
+  paperPlane(ctx, p, c) {
+    ctx.beginPath();
+    ctx.moveTo(p.r * 1.3, -p.r * 0.7); ctx.lineTo(-p.r * 1.1, p.r * 0.15);
+    ctx.lineTo(-p.r * 0.25, p.r * 0.3); ctx.lineTo(-p.r * 0.45, p.r * 0.95);
+    ctx.lineTo(p.r * 0.15, p.r * 0.45); ctx.closePath(); outlined(ctx, c);
+    ctx.beginPath(); ctx.moveTo(p.r * 1.3, -p.r * 0.7); ctx.lineTo(-p.r * 0.25, p.r * 0.3);
+    ctx.lineWidth = 2; ctx.strokeStyle = INK; ctx.stroke();
+  },
+  lanternString(ctx, p, c) {
+    ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.moveTo(-p.r * 1.4, -p.r * 0.9);
+    ctx.quadraticCurveTo(0, -p.r * 0.1, p.r * 1.4, -p.r * 0.9); ctx.stroke();
+    for (const t of [-0.95, -0.32, 0.32, 0.95]) {
+      const lx = t * p.r * 1.25, ly = -p.r * 0.55 + Math.abs(t) * -p.r * 0.25 + p.r * 0.55;
+      ctx.beginPath(); ctx.ellipse(lx, ly, 8.5, 11, 0, 0, Math.PI * 2); outlined(ctx, c);
+      ctx.beginPath(); ctx.ellipse(lx, ly, 3.6, 11, 0, 0, Math.PI * 2);
+      ctx.lineWidth = 1.6; ctx.strokeStyle = INK; ctx.stroke();
+      ctx.fillStyle = INK; ctx.fillRect(lx - 5, ly - 14, 10, 4);
+      ctx.fillRect(lx - 1.2, ly + 11, 2.4, 6);
+    }
+    satellites(ctx, p, c);
+  },
+  eclipse(ctx, p, c) {
+    circle(ctx, 0, 0, p.r * 1.05, 'rgba(255,214,10,0.35)');
+    circle(ctx, 0, 0, p.r * 0.92, c); ctx.lineWidth = 2.4; ctx.strokeStyle = INK; ctx.stroke();
+    circle(ctx, p.r * 0.38, -p.r * 0.18, p.r * 0.78, INK);
+    star(ctx, -p.r * 0.95, -p.r * 0.8, 6, '#ffffff', 4);
+  },
+  turtle(ctx, p, c) {
+    ctx.beginPath(); ctx.ellipse(0, 0, p.r, p.r * 0.68, 0, 0, Math.PI * 2); outlined(ctx, c);
+    ctx.beginPath(); ctx.ellipse(0, 0, p.r * 0.55, p.r * 0.38, 0, 0, Math.PI * 2);
+    ctx.lineWidth = 2.2; ctx.strokeStyle = INK; ctx.stroke();
+    for (const [sx, sy] of [[-p.r * 0.62, -p.r * 0.3], [p.r * 0.55, p.r * 0.32], [-p.r * 0.15, p.r * 0.45]]) {
+      circle(ctx, sx, sy, 3.4, 'rgba(16,35,59,0.4)');
+    }
+    circle(ctx, p.r * 1.12, -p.r * 0.25, p.r * 0.34, c);
+    ctx.lineWidth = 2.2; ctx.strokeStyle = INK; ctx.stroke();
+    circle(ctx, p.r * 1.2, -p.r * 0.34, 2.6, INK);
+    ctx.strokeStyle = c; ctx.lineWidth = 6; ctx.lineCap = 'round';
+    for (const [fx, fy] of [[-p.r * 0.75, p.r * 0.6], [p.r * 0.7, p.r * 0.62]]) {
+      ctx.beginPath(); ctx.moveTo(fx, fy - 6); ctx.lineTo(fx - 7, fy + 7); ctx.stroke();
+    }
+  },
+  seahorse(ctx, p, c) {
+    ctx.strokeStyle = c; ctx.lineWidth = 10; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(p.r * 0.25, -p.r * 0.95);
+    ctx.quadraticCurveTo(-p.r * 0.55, -p.r * 0.3, -p.r * 0.1, p.r * 0.35);
+    ctx.quadraticCurveTo(p.r * 0.35, p.r * 0.95, -p.r * 0.35, p.r * 0.95); ctx.stroke();
+    ctx.strokeStyle = INK; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(p.r * 0.25, -p.r * 0.95);
+    ctx.quadraticCurveTo(-p.r * 0.55, -p.r * 0.3, -p.r * 0.1, p.r * 0.35); ctx.stroke();
+    circle(ctx, p.r * 0.42, -p.r * 0.95, 7, c);
+    ctx.lineWidth = 2; ctx.strokeStyle = INK; ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(p.r * 0.62, -p.r * 0.9); ctx.lineTo(p.r * 1.1, -p.r * 0.78);
+    ctx.lineWidth = 5; ctx.strokeStyle = c; ctx.stroke();
+    star(ctx, -p.r * 0.55, -p.r * 0.75, 7, c, 4);
+  },
+  jellyfish(ctx, p, c) {
+    ctx.beginPath(); ctx.arc(0, -p.r * 0.15, p.r * 0.9, Math.PI, 0); ctx.closePath(); outlined(ctx, c);
+    circle(ctx, -p.r * 0.3, -p.r * 0.45, 3.2, 'rgba(255,255,255,0.9)');
+    circle(ctx, p.r * 0.28, -p.r * 0.6, 2.6, 'rgba(255,255,255,0.9)');
+    ctx.strokeStyle = c; ctx.lineWidth = 4.5; ctx.lineCap = 'round';
+    for (const t of [-0.65, -0.22, 0.22, 0.65]) {
+      ctx.beginPath(); ctx.moveTo(t * p.r, -p.r * 0.12);
+      ctx.quadraticCurveTo(t * p.r + 7, p.r * 0.45, t * p.r - 5, p.r * 1.0); ctx.stroke();
+    }
+    satellites(ctx, p, c);
+  },
+  compassRose(ctx, p, c) {
+    circle(ctx, 0, 0, p.r, '#fdf6e3'); ctx.lineWidth = 2.6; ctx.strokeStyle = INK; ctx.stroke();
+    star(ctx, 0, 0, p.r * 0.88, c, 4);
+    star(ctx, 0, 0, p.r * 0.5, '#ffffff', 4);
+    circle(ctx, 0, 0, 4, INK);
+    if (p.label) labelText(ctx, p.label, 0, -p.r * 1.28, 15, '#ffffff');
+  },
+  hourglass(ctx, p, c) {
+    ctx.fillStyle = INK;
+    ctx.fillRect(-p.r * 0.75, -p.r * 1.15, p.r * 1.5, 7);
+    ctx.fillRect(-p.r * 0.75, p.r * 1.08, p.r * 1.5, 7);
+    ctx.beginPath();
+    ctx.moveTo(-p.r * 0.62, -p.r * 1.05); ctx.lineTo(p.r * 0.62, -p.r * 1.05);
+    ctx.lineTo(p.r * 0.16, 0); ctx.lineTo(p.r * 0.62, p.r * 1.05);
+    ctx.lineTo(-p.r * 0.62, p.r * 1.05); ctx.lineTo(-p.r * 0.16, 0);
+    ctx.closePath(); outlined(ctx, 'rgba(234,246,255,0.92)');
+    ctx.beginPath();
+    ctx.moveTo(-p.r * 0.45, -p.r * 0.92); ctx.lineTo(p.r * 0.45, -p.r * 0.92);
+    ctx.lineTo(0, -p.r * 0.12); ctx.closePath(); outlined(ctx, c);
+    ctx.beginPath();
+    ctx.moveTo(-p.r * 0.5, p.r * 0.95); ctx.lineTo(p.r * 0.5, p.r * 0.95);
+    ctx.lineTo(0, p.r * 0.3); ctx.closePath(); outlined(ctx, c);
+    if (p.label) labelText(ctx, p.label, p.r * 1.05, 0, 18, '#ffffff');
+  },
+  astrolabe(ctx, p, c) {
+    circle(ctx, 0, 0, p.r * 0.95, 'rgba(253,246,227,0.95)');
+    ctx.lineWidth = 2.6; ctx.strokeStyle = INK; ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(0, 0, p.r * 0.95, p.r * 0.4, 0.5, 0, Math.PI * 2);
+    ctx.lineWidth = 3; ctx.strokeStyle = c; ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(0, 0, p.r * 0.4, p.r * 0.95, 0.5, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-p.r * 0.8, p.r * 0.55); ctx.lineTo(p.r * 0.8, -p.r * 0.55);
+    ctx.lineWidth = 3.5; ctx.strokeStyle = INK; ctx.stroke();
+    circle(ctx, 0, 0, 5, c); ctx.lineWidth = 2; ctx.strokeStyle = INK; ctx.stroke();
+    satellites(ctx, p, c);
+  },
+  sundial(ctx, p, c) {
+    ctx.beginPath(); ctx.ellipse(0, p.r * 0.35, p.r * 1.05, p.r * 0.62, 0, 0, Math.PI * 2);
+    outlined(ctx, '#fdf6e3');
+    for (let i = 0; i < 7; i++) {
+      const a = Math.PI + (i / 6) * Math.PI;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(a) * p.r * 0.78, p.r * 0.35 + Math.sin(a) * p.r * 0.45);
+      ctx.lineTo(Math.cos(a) * p.r * 0.98, p.r * 0.35 + Math.sin(a) * p.r * 0.58);
+      ctx.lineWidth = 2.4; ctx.strokeStyle = INK; ctx.stroke();
+    }
+    ctx.beginPath();
+    ctx.moveTo(0, p.r * 0.35); ctx.lineTo(p.r * 0.15, -p.r * 0.95); ctx.lineTo(p.r * 0.72, p.r * 0.35);
+    ctx.closePath(); outlined(ctx, c);
+    ctx.fillStyle = INK; ctx.fillRect(-p.r * 0.55, p.r * 0.95, p.r * 1.1, 6);
+  },
+  windmill(ctx, p, c) {
+    ctx.beginPath();
+    ctx.moveTo(-p.r * 0.55, p.r * 1.2); ctx.lineTo(-p.r * 0.3, -p.r * 0.2);
+    ctx.lineTo(p.r * 0.3, -p.r * 0.2); ctx.lineTo(p.r * 0.55, p.r * 1.2);
+    ctx.closePath(); outlined(ctx, '#fdf6e3');
+    ctx.fillStyle = c; ctx.fillRect(-p.r * 0.22, p.r * 0.55, p.r * 0.44, p.r * 0.65);
+    ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.strokeRect(-p.r * 0.22, p.r * 0.55, p.r * 0.44, p.r * 0.65);
+    for (let i = 0; i < 4; i++) {
+      ctx.save(); ctx.translate(0, -p.r * 0.55); ctx.rotate((i / 4) * Math.PI * 2 + 0.4);
+      ctx.beginPath();
+      ctx.moveTo(0, 0); ctx.lineTo(p.r * 0.32, -p.r * 0.95); ctx.lineTo(-p.r * 0.05, -p.r * 1.05);
+      ctx.closePath(); outlined(ctx, c);
+      ctx.restore();
+    }
+    circle(ctx, 0, -p.r * 0.55, 5, INK);
+  },
+  toolbox(ctx, p, c) {
+    ctx.beginPath(); ctx.roundRect(-p.r * 1.05, -p.r * 0.35, p.r * 2.1, p.r * 1.15, 6);
+    outlined(ctx, c);
+    ctx.beginPath(); ctx.arc(0, -p.r * 0.35, p.r * 0.55, Math.PI, 0);
+    ctx.lineWidth = 5; ctx.strokeStyle = INK; ctx.stroke();
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(-p.r * 1.05, p.r * 0.05, p.r * 2.1, 6);
+    ctx.fillStyle = INK; ctx.fillRect(-7, -p.r * 0.1, 14, 16);
+    if (p.label) labelText(ctx, p.label, 0, p.r * 0.55, 14, '#ffffff');
+  },
+  lanternPost(ctx, p, c) {
+    ctx.fillStyle = INK; ctx.fillRect(-3, -p.r * 0.55, 6, p.r * 1.75);
+    ctx.fillRect(-p.r * 0.55, p.r * 1.15, p.r * 1.1, 6);
+    circle(ctx, 0, -p.r * 0.95, p.r * 0.78, 'rgba(255,214,10,0.30)');
+    ctx.beginPath(); ctx.roundRect(-p.r * 0.5, -p.r * 1.45, p.r, p.r * 1.05, 6);
+    outlined(ctx, c);
+    circle(ctx, 0, -p.r * 0.92, p.r * 0.3, '#ffffff');
+    ctx.beginPath(); ctx.moveTo(-p.r * 0.62, -p.r * 1.45); ctx.lineTo(0, -p.r * 1.85);
+    ctx.lineTo(p.r * 0.62, -p.r * 1.45); ctx.closePath(); outlined(ctx, INK);
+  },
+  coralFan(ctx, p, c) {
+    ctx.strokeStyle = c; ctx.lineWidth = 5; ctx.lineCap = 'round';
+    for (let i = 0; i < 7; i++) {
+      const a = Math.PI + (i / 6) * Math.PI;
+      ctx.beginPath(); ctx.moveTo(0, p.r * 0.85);
+      ctx.quadraticCurveTo(Math.cos(a) * p.r * 0.6, p.r * 0.85 + Math.sin(a) * p.r * 0.9,
+        Math.cos(a) * p.r * 1.05, p.r * 0.85 + Math.sin(a) * p.r * 1.55);
+      ctx.stroke();
+      circle(ctx, Math.cos(a) * p.r * 1.05, p.r * 0.85 + Math.sin(a) * p.r * 1.55, 4, c);
+    }
+    ctx.beginPath(); ctx.ellipse(0, p.r * 0.9, p.r * 0.55, p.r * 0.3, 0, 0, Math.PI * 2);
+    outlined(ctx, '#8d99ae');
+    satellites(ctx, p, c);
+  },
+  treasureChest(ctx, p, c) {
+    ctx.beginPath(); ctx.roundRect(-p.r * 1.05, -p.r * 0.25, p.r * 2.1, p.r * 1.1, 5);
+    outlined(ctx, '#8a5a33');
+    ctx.beginPath(); ctx.arc(0, -p.r * 0.25, p.r * 1.05, Math.PI, 0); ctx.closePath();
+    outlined(ctx, c);
+    ctx.fillStyle = INK;
+    ctx.fillRect(-p.r * 1.05, -p.r * 0.32, p.r * 2.1, 7);
+    ctx.fillRect(-8, -p.r * 0.35, 16, p.r * 0.62);
+    circle(ctx, 0, p.r * 0.05, 5, '#ffd60a');
+    if (p.label) labelText(ctx, p.label, 0, p.r * 0.62, 13, '#ffd60a');
+  },
 };
+
+/** Sky motif per mood: real shapes, identical in both panels, so each
+ *  set's sky furniture changes — aurora ribbons vs storm rain vs ash. */
+function paintSkyMotif(ctx, mood) {
+  ctx.save();
+  if (mood.motif === 'aurora') {
+    for (const [off, col, w] of [[0, 'rgba(80,255,190,0.34)', 26], [34, 'rgba(120,220,255,0.26)', 20], [64, 'rgba(200,140,255,0.20)', 16]]) {
+      ctx.beginPath();
+      ctx.moveTo(-20, 58 + off);
+      ctx.bezierCurveTo(150, 6 + off, 300, 108 + off, 470, 30 + off);
+      ctx.bezierCurveTo(540, 4 + off, 590, 40 + off, 625, 22 + off);
+      ctx.lineTo(625, 22 + off + w);
+      ctx.bezierCurveTo(430, 96 + off + w, 220, 40 + off + w, -20, 92 + off + w);
+      ctx.closePath(); ctx.fillStyle = col; ctx.fill();
+    }
+  } else if (mood.motif === 'storm-rain') {
+    ctx.strokeStyle = 'rgba(220,240,255,0.55)'; ctx.lineWidth = 2.4; ctx.lineCap = 'round';
+    for (let i = 0; i < 46; i++) {
+      const x = ((i * 137) % 600) + 4, y = ((i * 83) % 190) + 4;
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - 9, y + 22); ctx.stroke();
+    }
+    ctx.fillStyle = 'rgba(38,48,62,0.85)';
+    for (const [x, y, r] of [[90, 26, 52], [300, 14, 64], [505, 28, 56]]) {
+      ctx.beginPath(); ctx.ellipse(x, y, r, r * 0.42, 0, 0, Math.PI * 2); ctx.fill();
+    }
+  } else if (mood.motif === 'ember-ash') {
+    for (let i = 0; i < 42; i++) {
+      const x = ((i * 149) % 590) + 5, y = ((i * 71) % 200) + 8;
+      circle(ctx, x, y, i % 4 === 0 ? 3.4 : 2, i % 3 === 0 ? 'rgba(255,170,80,0.95)' : 'rgba(255,120,70,0.75)');
+    }
+  } else if (mood.motif === 'violet-rings') {
+    for (const [x, y] of [[110, 78], [492, 66], [300, 34]]) {
+      for (const r of [16, 27, 38]) {
+        ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(215,185,255,0.5)'; ctx.stroke();
+      }
+    }
+  } else if (mood.motif === 'coral-bloom') {
+    for (let i = 0; i < 12; i++) {
+      const x = 28 + i * 52, y = 30 + (i % 3) * 34;
+      for (let k = 0; k < 5; k++) {
+        const a = (k / 5) * Math.PI * 2;
+        circle(ctx, x + Math.cos(a) * 8, y + Math.sin(a) * 8, 6, 'rgba(255,180,200,0.55)');
+      }
+      circle(ctx, x, y, 4, 'rgba(255,240,220,0.9)');
+    }
+  } else if (mood.motif === 'dawn-rays') {
+    ctx.fillStyle = 'rgba(255,205,130,0.20)';
+    for (let i = 0; i < 7; i++) {
+      const a = Math.PI + (i / 6) * Math.PI;
+      ctx.beginPath(); ctx.moveTo(300, 238);
+      ctx.lineTo(300 + Math.cos(a - 0.05) * 330, 238 + Math.sin(a - 0.05) * 330);
+      ctx.lineTo(300 + Math.cos(a + 0.05) * 330, 238 + Math.sin(a + 0.05) * 330);
+      ctx.closePath(); ctx.fill();
+    }
+  } else if (mood.motif === 'noon-sparkle') {
+    for (let i = 0; i < 16; i++) {
+      const x = ((i * 191) % 580) + 10, y = ((i * 67) % 170) + 12;
+      star(ctx, x, y, i % 3 === 0 ? 8 : 5.5, 'rgba(255,255,255,0.85)', 4);
+    }
+  } else { // deep-stars: dense starfield with two bright anchors
+    ctx.fillStyle = 'rgba(255,255,255,0.95)';
+    for (let i = 0; i < 90; i++) {
+      const x = ((i * 113) % 594) + 3, y = ((i * 59) % 205) + 4;
+      ctx.fillRect(x, y, i % 6 === 0 ? 3.4 : 2, i % 6 === 0 ? 3.4 : 2);
+    }
+    star(ctx, 96, 120, 10, '#ffffff', 4);
+    star(ctx, 508, 108, 9, '#ffffff', 4);
+  }
+  ctx.restore();
+}
 
 function paintBackdrop(ctx, mood) {
   const sky = ctx.createLinearGradient(0, 0, 0, 240);
   sky.addColorStop(0, mood.skyTop); sky.addColorStop(0.62, mood.skyMid); sky.addColorStop(1, mood.skyLow);
   ctx.fillStyle = sky; ctx.fillRect(0, 0, SCENE_W, 240);
+  paintSkyMotif(ctx, mood);
   // faint fixed stars (identical in both panels)
   ctx.fillStyle = 'rgba(255,255,255,0.75)';
   for (let i = 0; i < 70; i++) {

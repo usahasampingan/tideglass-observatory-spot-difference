@@ -6,19 +6,25 @@
 
 A spot-the-difference hunt inside a glass observatory on the tide line:
 dawn sky, sea horizon, glass dome, observation deck and tide pool, drawn
-as two near-identical panels.
+as two near-identical panels with 56 named props under eight sky moods,
+each with its own backdrop motif (aurora ribbons, storm rain, ember ash,
+violet rings, coral bloom, dawn rays, noon sparkle, deep starfield).
 
-- **10 seeded sets, 130 differences** (6, 8, 10, 12, 13, 14, 15, 16, 17,
-  19 per set), then endless sets past set 10.
+- **15 seeded sets, 220 differences** (8, 10, 11, 12, 13, 14, 14, 15,
+  15, 16, 16, 17, 18, 20, 21 per set), then endless sets past set 15.
+- **3 modes** (keys 1/2/3, switchable mid-run, shown as HUD chips):
+  SURVEY classic clock (find +4s, misclick -5s, 3 hints), BLITZ half
+  clock for double score (find +2s, misclick -8s, 1 hint), ZEN no clock
+  and no misclick penalty (5 hints, `∞ ZEN` readout).
 - **7 mutation classes** — colour, vanish, shift, scale, rotate, count,
   label — tallied live in the category ledger strip.
 - **Pixel-verified hitboxes**: both panels render offscreen and every
   difference must change enough pixels inside its >=30px-radius hitbox
   (with a spacing gate between differences) or the set is rerolled.
 - **Twin 2x magnifier loupe** (L) on both panels at the same spot,
-  ghost mirror crosshair, two-stage zone hints (H), streak timer
-  (find +4s, misclick -5s), mouse + keyboard, WebAudio chimes,
-  win/lose screens and seed replay (`?seed=` / R).
+  ghost mirror crosshair, two-stage zone hints (H), streak timer,
+  mouse + keyboard, WebAudio chimes, win/lose screens and seed replay
+  (`?seed=` / R, `?mode=blitz|zen|survey`).
 
 ## Play
 
@@ -26,8 +32,9 @@ as two near-identical panels.
 node serve.ts        # then open http://localhost:8080
 ```
 
-Click either panel to mark a difference. Arrows/WASD + Enter hunt by
-keyboard; P pauses, M mutes, N advances after a clear.
+Click either panel to mark a difference. Keys 1/2/3 switch
+SURVEY/BLITZ/ZEN (the set re-deals under the new rules). Arrows/WASD +
+Enter hunt by keyboard; P pauses, M mutes, N advances after a clear.
 
 ## Layout
 
@@ -35,6 +42,7 @@ keyboard; P pauses, M mutes, N advances after a clear.
   Modules under `game/src/` are named for their job:
   `seeded_difference_generator.js`, `pixel_verified_hitboxes.js`,
   `observatory_scene_catalog.js`, `observatory_renderer.js`,
+  `observatory_modes.js` (SURVEY/BLITZ/ZEN rules + HUD chips),
   `category_ledger.js`, `twin_magnifier_loupe.js`,
   `zone_hint_system.js`, `streak_timer_pressure.js`,
   `tideglass_audio.js`, `main.js`.
